@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Космічний патруль — Браузерна гра (ЛР №5)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #0b1026;
+      color: #f2f4ff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .game-box {
+      width: 100%;
+      max-width: 720px;
+      background: #171d42;
+      border: 1px solid #39458b;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    h1 {
+      color: #ffd166;
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+
+    .hint {
+      color: #c6cbed;
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #252d5b;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+
+    .field {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      background: linear-gradient(180deg, #090d20 0%, #161f4d 100%);
+      border: 1px solid #4957a8;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      touch-action: none;
+    }
+
+    .ship {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      width: 54px;
+      height: 34px;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #ffd166, #f77f00);
+      clip-path: polygon(50% 0%, 100% 100%, 75% 82%, 25% 82%, 0% 100%);
+      box-shadow: 0 0 14px rgba(255, 209, 102, 0.7);
+    }
+
+    .asteroid {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #9aa5c4, #535c7a 70%, #2d3348);
+      border: 1px solid #b8c2df;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .banner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      padding: 20px;
+      background: rgba(11, 16, 38, 0.78);
+      color: #ffd166;
+      font-size: 1.05rem;
+    }
+
+    .banner.hidden {
+      display: none;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      background: #39458b;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.12s ease;
+    }
+
+    button:hover {
+      background: #5968c2;
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      background: #252d5b;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <h1>Гра «Космічний патруль»</h1>
+    <p class="hint">Керуй зондом клавішами <b>← / →</b> (або <b>A / D</b>), веди курсор по полю або використовуй кнопки нижче. Уникай астероїдів!</p>
+
+    <div class="hud">
+      <div id="hudScore">Рахунок: 0</div>
+      <div id="hudLives">Життя: ❤❤❤</div>
+      <div id="hudBest">Рекорд: 0</div>
+    </div>
+
+    <div class="field" id="field">
+      <div class="ship" id="ship"></div>
+      <div class="banner" id="banner">
+        <div id="bannerTitle">Готовий до старту?</div>
+        <div id="bannerSub" style="color:#f2f4ff;font-size:0.9rem;">Натисни «Старт» або клавішу Пробіл</div>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button type="button" id="btnStart">Старт</button>
+      <button type="button" id="btnPause">Пауза</button>
+      <button type="button" id="btnRestart">Нова гра</button>
+      <button type="button" id="btnLeft">← Вліво</button>
+      <button type="button" id="btnRight">Вправо →</button>
+    </div>
+  </div>
+
+  <script>
+    const field = document.getElementById("field");
+    const ship = document.getElementById("ship");
+    const banner = document.getElementById("banner");
+    const bannerTitle = document.getElementById("bannerTitle");
+    const bannerSub = document.getElementById("bannerSub");
+
+    const hudScore = document.getElementById("hudScore");
+    const hudLives = document.getElementById("hudLives");
+    const hudBest = document.getElementById("hudBest");
+
+    const btnStart = document.getElementById("btnStart");
+    const btnPause = document.getElementById("btnPause");
+    const btnRestart = document.getElementById("btnRestart");
+    const btnLeft = document.getElementById("btnLeft");
+    const btnRight = document.getElementById("btnRight");
+
+    const game = {
+      status: "idle",
+      score: 0,
+      best: Number(localStorage.getItem("spacePatrolBest") || 0),
+      lives: 3,
+      shipX: 360,
+      shipSpeed: 5.5,
+      moveLeft: false,
+      moveRight: false,
+      asteroids: [],
+      spawnTimer: 0,
+      rafId: null
+    };
+
+    function updateHud() {
+      hudScore.textContent = `Рахунок: ${game.score}`;
+      hudLives.textContent = `Життя: ${"❤".repeat(Math.max(0, game.lives)) || "0"}`;
+      hudBest.textContent = `Рекорд: ${game.best}`;
+    }
+
+    function positionShip() {
+      const halfW = ship.offsetWidth / 2;
+      const minX = halfW + 6;
+      const maxX = field.clientWidth - halfW - 6;
+      game.shipX = Math.max(minX, Math.min(maxX, game.shipX));
+      ship.style.left = `${game.shipX}px`;
+    }
+
+    function clearAsteroids() {
+      game.asteroids.forEach((a) => a.el.remove());
+      game.asteroids = [];
+    }
+
+    function spawnAsteroid() {
+      const size = 26 + Math.floor(Math.random() * 24);
+      const x = Math.random() * Math.max(10, field.clientWidth - size);
+      const speed = 2.0 + Math.random() * 2.2 + Math.min(3.5, game.score * 0.08);
+
+      const el = document.createElement("div");
+      el.className = "asteroid";
+      el.style.width = `${size}px`;
+      el.style.height = `${size}px`;
+      el.style.left = `${x}px`;
+      el.style.top = `${-size}px`;
+      field.appendChild(el);
+
+      game.asteroids.push({ el, x, y: -size, size, speed });
+    }
+
+    function isColliding(a) {
+      const shipRect = ship.getBoundingClientRect();
+      const astRect = a.el.getBoundingClientRect();
+      const pad = 5;
+      return !(
+        astRect.right - pad < shipRect.left + pad ||
+        astRect.left + pad > shipRect.right - pad ||
+        astRect.bottom - pad < shipRect.top + pad ||
+        astRect.top + pad > shipRect.bottom - pad
+      );
+    }
+
+    function endGame() {
+      game.status = "over";
+      if (game.rafId !== null) {
+        cancelAnimationFrame(game.rafId);
+        game.rafId = null;
+      }
+
+      if (game.score > game.best) {
+        game.best = game.score;
+        localStorage.setItem("spacePatrolBest", String(game.best));
+      }
+
+      updateHud();
+      bannerTitle.textContent = `Гру завершено! Рахунок: ${game.score}`;
+      bannerSub.textContent = "Натисни «Нова гра», щоб спробувати ще раз";
+      banner.classList.remove("hidden");
+    }
+
+    function loop() {
+      if (game.status !== "running") return;
+
+      if (game.moveLeft) game.shipX -= game.shipSpeed;
+      if (game.moveRight) game.shipX += game.shipSpeed;
+      positionShip();
+
+      game.spawnTimer += 1;
+      const spawnInterval = Math.max(22, 48 - Math.floor(game.score / 5));
+      if (game.spawnTimer >= spawnInterval) {
+        game.spawnTimer = 0;
+        spawnAsteroid();
+      }
+
+      for (let i = game.asteroids.length - 1; i >= 0; i--) {
+        const a = game.asteroids[i];
+        a.y += a.speed;
+        a.el.style.top = `${a.y}px`;
+
+        if (isColliding(a)) {
+          a.el.remove();
+          game.asteroids.splice(i, 1);
+          game.lives -= 1;
+          updateHud();
+
+          if (game.lives <= 0) {
+            endGame();
+            return;
+          }
+          continue;
+        }
+
+        if (a.y > field.clientHeight) {
+          a.el.remove();
+          game.asteroids.splice(i, 1);
+          game.score += 1;
+          updateHud();
+        }
+      }
+
+      game.rafId = requestAnimationFrame(loop);
+    }
+
+    function startGame() {
+      if (game.status === "running") return;
+      if (game.status !== "paused") {
+        clearAsteroids();
+        game.score = 0;
+        game.lives = 3;
+        game.spawnTimer = 0;
+        game.shipX = field.clientWidth / 2;
+        positionShip();
+      }
+      game.status = "running";
+      banner.classList.add("hidden");
+      updateHud();
+      game.rafId = requestAnimationFrame(loop);
+    }
+
+    function pauseGame() {
+      if (game.status !== "running") return;
+      game.status = "paused";
+      if (game.rafId !== null) {
+        cancelAnimationFrame(game.rafId);
+        game.rafId = null;
+      }
+      bannerTitle.textContent = "Пауза";
+      bannerSub.textContent = "Натисни «Старт», щоб продовжити";
+      banner.classList.remove("hidden");
+    }
+
+    function restartGame() {
+      if (game.rafId !== null) {
+        cancelAnimationFrame(game.rafId);
+        game.rafId = null;
+      }
+      game.status = "idle";
+      clearAsteroids();
+      game.score = 0;
+      game.lives = 3;
+      game.spawnTimer = 0;
+      game.shipX = field.clientWidth / 2;
+      positionShip();
+      updateHud();
+      startGame();
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") {
+        game.moveLeft = true;
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") {
+        game.moveRight = true;
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        if (game.status === "running") pauseGame();
+        else if (game.status === "over") restartGame();
+        else startGame();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") {
+        game.moveLeft = false;
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") {
+        game.moveRight = false;
+      }
+    });
+
+    field.addEventListener("pointermove", (e) => {
+      if (game.status !== "running") return;
+      const rect = field.getBoundingClientRect();
+      game.shipX = e.clientX - rect.left;
+      positionShip();
+    });
+
+    btnStart.addEventListener("click", startGame);
+    btnPause.addEventListener("click", pauseGame);
+    btnRestart.addEventListener("click", restartGame);
+
+    btnLeft.addEventListener("pointerdown", () => { game.moveLeft = true; });
+    btnLeft.addEventListener("pointerup", () => { game.moveLeft = false; });
+    btnLeft.addEventListener("pointerleave", () => { game.moveLeft = false; });
+
+    btnRight.addEventListener("pointerdown", () => { game.moveRight = true; });
+    btnRight.addEventListener("pointerup", () => { game.moveRight = false; });
+    btnRight.addEventListener("pointerleave", () => { game.moveRight = false; });
+
+    game.shipX = field.clientWidth / 2;
+    positionShip();
+    updateHud();
+  </script>
+</body>
+</html>
