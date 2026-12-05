@@ -16,6 +16,8 @@
 <li><a href="index.html">Головна</a></li>
 <li><a href="inner.html">Планети земної групи</a></li>
 <li><a href="giants.html">Планети-гіганти</a></li>
+<li><a href="animation.html">JS Анімація</a></li>
+<li><a href="game.html">Міні-гра</a></li>
 <li><a href="about.html">Про сайт</a></li>
 </ul>
 </nav>
@@ -23,8 +25,20 @@
 </header>
 <div class="layout">
 <aside>
-<h3>Навігація</h3>
-<p>Обери потрібний розділ у верхньому меню.</p>
+<h3>Навігація та стан</h3>
+<p>Обери потрібний розділ у верхньому меню або керуй анімацією нижче.</p>
+<div class="status-box" id="statusInfo">
+  <div><b>Стан:</b> зупинено</div>
+  <div><b>Об'єкт:</b> Земля</div>
+  <div><b>Напрямок:</b> прямий</div>
+  <div><b>Швидкість:</b> 1.0x</div>
+  <div><b>Обертів:</b> 0</div>
+</div>
+<div class="planet-switch">
+  <button type="button" class="planet-btn active-planet" data-planet="earth">Земля</button>
+  <button type="button" class="planet-btn" data-planet="mars">Марс</button>
+  <button type="button" class="planet-btn" data-planet="jupiter">Юпітер</button>
+</div>
 </aside>
 <main>
 
@@ -33,11 +47,40 @@
 <div class="card"><h3>Що таке Сонячна система?</h3><p>Сонячна система складається із Сонця, восьми планет, їхніх супутників, карликових планет, астероїдів і комет.</p></div>
 <div class="card"><h3>Як користуватися сайтом?</h3><p>Використовуй меню зверху, щоб перейти до потрібного розділу.</p></div>
 
+<h2>Інтерактивна орбітальна модель на JavaScript</h2>
+<p>Планета рухається по орбіті навколо зорі, обертається навколо осі, а поруч рухається супутник. Клікни по сцені, щоб створити спалах.</p>
+
+<div class="orbit-stage" id="orbitStage">
+  <div class="starfield" id="starfield"></div>
+  <div class="orbit-ring" id="orbitRing"></div>
+  <div class="sun-body" title="Зоря"></div>
+  <div class="orbit-pivot" id="orbitPivot">
+    <div class="planet-node" id="planetNode">
+      <span id="planetLabel">Земля</span>
+      <div class="moon-pivot" id="moonPivot">
+        <div class="moon-node" id="moonNode"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls-panel">
+  <button type="button" id="btnStart">Старт</button>
+  <button type="button" id="btnPause">Пауза</button>
+  <button type="button" id="btnReset">Скинути</button>
+  <button type="button" id="btnReverse">Реверс</button>
+  <button type="button" id="btnSlower">Повільніше</button>
+  <button type="button" id="btnFaster">Швидше</button>
+  <button type="button" id="btnTrail">Слід: УВІМК</button>
+</div>
+
 </main>
 </div>
 <footer>
 <p>2026 Сайт про планети Сонячної системи</p>
 </footer>
 </div>
+
+<script src="animation.js"></script>
 </body>
 </html>
